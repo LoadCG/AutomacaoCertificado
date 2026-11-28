@@ -20,6 +20,7 @@ import customtkinter as ctk
 import pandas as pd
 from tkinterdnd2 import DND_FILES
 from app.ui.styles import cores, esp, fonte_ctk, fonte_mono, fonte_medium, fonte_titulo
+from app.core import data_loader
 
 
 # ---------------------------------------------------------------------------
@@ -993,7 +994,7 @@ class PreviewPlanilha(ctk.CTkScrollableFrame):
             for col_idx, valor in enumerate(row, start=1):
                 lbl = ctk.CTkLabel(
                     self,
-                    text=str(valor)[:self._MAX_CHARS_CELULA],
+                    text=data_loader.formatar_valor_celula(valor)[:self._MAX_CHARS_CELULA],
                     font=fonte_ctk(fontes.TAMANHO_NORMAL, "italic" if not ativo else "normal"),
                     text_color=cor_texto,
                     anchor="w",

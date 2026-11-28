@@ -11,6 +11,7 @@ Uso:
 
 from pathlib import Path
 from typing import Set
+from datetime import date, datetime
 
 import pandas as pd
 
@@ -107,6 +108,17 @@ def obter_colunas(df: pd.DataFrame) -> list[str]:
     return list(df.columns)
 
 
+def formatar_valor_celula(valor: object) -> str:
+    """Formata valores para exibição e substituição em certificados.
+
+    Valores reconhecidos como data/hora são exibidos somente como data,
+    no padrão brasileiro, sem o horário que o Excel costuma anexar.
+    """
+    if isinstance(valor, (datetime, date, pd.Timestamp)):
+        return valor.strftime("%d/%m/%Y")
+    return str(valor).strip()
+
+
 # ---------------------------------------------------------------------------
 # Funções auxiliares privadas
 # ---------------------------------------------------------------------------
@@ -190,7 +202,13 @@ def _ler_csv(caminho: Path) -> pd.DataFrame:
     for encoding in encodings:
         for sep in separadores:
             try:
-                df = pd.read_csv(caminho, sep=sep, encoding=encoding)
+                # Códigos SAE são identificadores textuais: preservar zeros,
+                # hífens e letras sem inferência numérica do pandas.
+                df = pd.read_csv(
+                    caminho, sep=sep, encoding=encoding,
+                    dtype={"codigo_validacao": "string"},
+                    keep_default_na=False,
+                )
                 # Verifica se a leitura produziu mais de uma coluna (separador correto)
                 if len(df.columns) > 1 or len(df) == 0:
                     log.debug(

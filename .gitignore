@@ -172,3 +172,7 @@ dist/
 build/
 *.exe
 scripts/.cache/
+
+# Planilhas de participantes: dados pessoais, nunca versionar
+participantes*.csv
+participantes*.xlsx

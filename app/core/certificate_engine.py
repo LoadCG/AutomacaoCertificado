@@ -31,6 +31,7 @@ import shutil
 import subprocess
 import sys
 import unicodedata
+import tempfile
 from datetime import date, datetime
 from pathlib import Path
 from queue import Queue
@@ -51,6 +52,16 @@ from app.utils.events import (
 )
 from app.utils.logger import obter_logger
 from app.core.template_parser import _iterar_shapes
+from app.core.data_loader import formatar_valor_celula
+from app.core.qr_certificado import (
+    URL_BASE_VALIDACAO,
+    construir_url_validacao,
+    criar_imagem_qr,
+    localizar_slot_qr,
+    inserir_qr_no_slot,
+    validar_codigos,
+    validar_url_base,
+)
 
 log = obter_logger(__name__)
 
@@ -94,6 +105,7 @@ def gerar_lote(
     fila: "Queue[EventoGerador]",
     exportar_pdf: bool = False,
     padrao_nome: str = PADRAO_NOME_PADRAO,
+    url_base_qr: str = URL_BASE_VALIDACAO,
 ) -> None:
     """
     Gera certificados em lote a partir de um template .pptx e um DataFrame.
@@ -121,6 +133,13 @@ def gerar_lote(
     ext_template = template.suffix.lower()
     if ext_template not in (".pptx", ".docx"):
         raise ValueError(f"Formato de template não suportado: {ext_template}")
+
+    codigos_qr: Optional[list[str]] = None
+    if ext_template == ".pptx":
+        template_prs = Presentation(str(template))
+        if localizar_slot_qr(template_prs.slides) is not None:
+            codigos_qr = validar_codigos(dados)
+            validar_url_base(url_base_qr)
 
     pasta_saida = Path(pasta_saida)
     pasta_saida.mkdir(parents=True, exist_ok=True)
@@ -159,7 +178,16 @@ def gerar_lote(
                 prs = Presentation(str(template))
                 for slide in prs.slides:
                     _processar_slide(slide, mapeamento_valores)
-                prs.save(str(caminho_gerado))
+                if codigos_qr is not None:
+                    _inserir_codigo_certificado(prs.slides[0], codigos_qr[indice - 1])
+                    url = construir_url_validacao(codigos_qr[indice - 1], url_base_qr)
+                    with tempfile.TemporaryDirectory(prefix="certificado_qr_") as diretorio_qr:
+                        png_qr = Path(diretorio_qr) / "qr.png"
+                        criar_imagem_qr(url, png_qr)
+                        inserir_qr_no_slot(prs.slides[0], png_qr)
+                        prs.save(str(caminho_gerado))
+                else:
+                    prs.save(str(caminho_gerado))
                 log.debug("Certificado PPTX salvo: %s", caminho_gerado)
             else:
                 from docx import Document
@@ -271,6 +299,17 @@ def _processar_slide(slide, mapeamento_valores: dict[str, str]) -> None:
             for run in paragrafo.runs:
                 for variavel, valor in mapeamento_valores.items():
                     _substituir_run(run, variavel, valor)
+
+
+def _inserir_codigo_certificado(slide, codigo: str) -> None:
+    """Materializa a variável reservada do código SAE em texto legível."""
+    for shape in _iterar_shapes(slide):
+        if not shape.has_text_frame:
+            continue
+        for paragrafo in shape.text_frame.paragraphs:
+            _normalizar_runs_paragrafo(paragrafo)
+            for run in paragrafo.runs:
+                _substituir_run(run, "{{CODIGO_CERTIFICADO}}", codigo)
 
 
 def _processar_docx(doc, mapeamento_valores: dict[str, str]) -> None:
@@ -673,7 +712,7 @@ def _resolver_valores(
         if pd.isna(valor) if not isinstance(valor, str) else False:
             resultado[variavel] = ""
         else:
-            resultado[variavel] = str(valor).strip()
+            resultado[variavel] = formatar_valor_celula(valor)
     return resultado
 
 

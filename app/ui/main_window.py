@@ -508,6 +508,29 @@ class MainWindow(ctk.CTk, DnDWrapper):
         if not certificate_engine.pdf_disponivel():
             self._chk_pdf.configure(state="disabled", text="PDF (PowerPoint/LibreOffice não enc.)")
 
+        ctk.CTkLabel(
+            opcoes,
+            text="URL-base de validação do QR Code (HTTPS)",
+            font=fonte_medium(fontes.TAMANHO_PEQUENO),
+            text_color=cores.TEXTO_SECUNDARIO,
+            anchor="w",
+        ).pack(fill="x", pady=(12, 4))
+        self._entry_url_qr = ctk.CTkEntry(
+            opcoes,
+            placeholder_text="https://www.treinamentossae.com.br/certificado/validar",
+            font=fonte_ctk(fontes.TAMANHO_NORMAL),
+            fg_color=cores.FUNDO_INPUT,
+            text_color=cores.TEXTO_PRINCIPAL,
+            height=36,
+        )
+        self._entry_url_qr.insert(0, self._config.url_base_qr)
+        self._entry_url_qr.pack(fill="x")
+        self._entry_url_qr.bind("<FocusOut>", self._ao_mudar_url_qr)
+        adicionar_tooltip(
+            self._entry_url_qr,
+            "URL HTTPS pública que recebe o parâmetro ?codigo=... do QR de validação.",
+        )
+
     def _construir_resumo_dados(self, master) -> None:
         """
         Resumo compacto da planilha carregada + acesso à tabela completa.
@@ -1286,6 +1309,19 @@ class MainWindow(ctk.CTk, DnDWrapper):
         self._config.exportar_pdf = self._var_pdf.get()
         self._config.salvar()
 
+    def _ao_mudar_url_qr(self, _event=None) -> None:
+        """Valida e persiste a URL-base ao sair do campo."""
+        valor = self._entry_url_qr.get().strip()
+        try:
+            from app.core.qr_certificado import validar_url_base
+            validar_url_base(valor)
+        except ValueError as exc:
+            self._status_bar.definir(f"URL-base do QR inválida: {exc}", cores.ERRO)
+            self._entry_url_qr.focus_set()
+            return
+        self._config.url_base_qr = valor
+        self._config.salvar()
+
     def _atualizar_preview_nome(self) -> None:
         """Atualiza o label de preview do nome do arquivo com tolerância a erros de digitação."""
         if not hasattr(self, "_lbl_preview_nome"):
@@ -1557,6 +1593,7 @@ class MainWindow(ctk.CTk, DnDWrapper):
                 self._fila,
                 self._var_pdf.get(),
                 self._padrao_nome,
+                self._config.url_base_qr,
             ),
             daemon=True,
         )

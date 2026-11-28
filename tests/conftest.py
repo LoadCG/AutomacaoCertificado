@@ -53,6 +53,21 @@ def template_simples(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
+def template_qr(tmp_path: Path) -> Path:
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    slot = slide.shapes.add_textbox(Inches(9.1), Inches(5.89), Inches(1.19), Inches(1.19))
+    slot.name = "Espaço para QR code"
+    codigo = slide.shapes.add_textbox(Inches(8.47), Inches(7.17), Inches(3), Inches(.3))
+    codigo.text_frame.paragraphs[0].add_run().text = "{{CODIGO_CERTIFICADO}}"
+    nome = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(3), Inches(.5))
+    nome.text = "{{NOME}}"
+    path = tmp_path / "template_qr.pptx"
+    prs.save(path)
+    return path
+
+
+@pytest.fixture
 def template_run_quebrado(tmp_path: Path) -> Path:
     """Template com variável {{NOME}} dividida entre 2 runs."""
     prs = Presentation()

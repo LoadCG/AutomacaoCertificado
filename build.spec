@@ -53,6 +53,8 @@ a = Analysis(
         "PIL.Image",
         "PIL.ImageDraw",
         "PIL.ImageFont",
+        # Segno — geração de QR Code (módulo puro Python)
+        "segno",
         # typing_extensions para TypedDict
         "typing_extensions",
     ],

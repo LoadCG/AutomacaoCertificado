@@ -79,6 +79,27 @@ Depois de carregar a planilha, clique em **"Ver Tabela Completa"** dentro do app
 
 **Nenhum desenvolvedor é necessário** para adicionar novas variáveis.
 
+### QR de validação SAE (PowerPoint)
+
+Para gerar QR codes individuais, inclua na planilha uma coluna chamada
+`codigo_validacao` com os códigos emitidos pelo SAE. O aplicativo não cria nem
+completa códigos. Cada código precisa ser Crockford Base32 com 10 caracteres
+(não use I, L, O ou U); o hífen opcional deve ficar após o quinto caractere.
+Exemplo: `ABCDE-FGHJK`. Códigos vazios, inválidos ou repetidos bloqueiam o lote
+antes da geração, com a linha indicada no erro.
+
+No template PowerPoint, crie na frente do certificado uma shape vazia chamada
+exatamente `Espaço para QR code`. O QR substitui essa shape e ocupa seus mesmos
+limites. O verso não recebe QR. Mantenha a variável
+`{{CODIGO_CERTIFICADO}}` em uma shape de texto separada, que continuará visível.
+O QR codifica a URL de validação SAE com o parâmetro `codigo`; não inclui dados
+pessoais. A URL-base padrão é
+`https://www.treinamentossae.com.br/certificado/validar` e pode ser alterada
+pela configuração persistida do aplicativo.
+
+QR automático está disponível somente em templates `.pptx` com essa shape
+reservada. Templates antigos sem o slot continuam gerando normalmente, sem QR.
+
 ---
 
 ## Testando o template antes de processar o lote

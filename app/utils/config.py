@@ -54,6 +54,9 @@ class Config:
     tema_aparencia: str = field(default="dark")
     """Modo de aparência do sistema: 'light' ou 'dark'."""
 
+    url_base_qr: str = field(default="https://www.treinamentossae.com.br/certificado/validar")
+    """URL-base usada na validação do certificado por QR code."""
+
 
     def salvar(self) -> None:
         """
@@ -124,6 +127,9 @@ class Config:
             ultima_planilha=self.ultima_planilha,
             ultima_pasta_saida=self.ultima_pasta_saida,
             exportar_pdf=self.exportar_pdf,
+            padrao_nome=self.padrao_nome,
+            tema_aparencia=self.tema_aparencia,
+            url_base_qr=self.url_base_qr,
         )
 
         if copia.ultimo_template and not Path(copia.ultimo_template).is_file():
